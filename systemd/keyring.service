@@ -1,0 +1,15 @@
+[Unit]
+Description=gnome-keyring (unlocked) for the claude desktop session
+After=network.target
+
+[Service]
+User=claude
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+Environment=DISPLAY=:99
+ExecStart=/bin/bash -c "cat /opt/claudebox/keyring-pass | /usr/bin/gnome-keyring-daemon --unlock --components=secrets,pkcs11 --foreground"
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

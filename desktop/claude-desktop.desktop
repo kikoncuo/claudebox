@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Claude
+Comment=Open Claude Desktop
+Exec=/usr/local/bin/claude-app
+Icon=/usr/share/icons/hicolor/256x256/apps/claude-desktop.png
+Terminal=false
+Categories=Utility;

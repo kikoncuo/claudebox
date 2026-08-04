@@ -1,0 +1,12 @@
+[Unit]
+Description=File Browser web file manager (loopback only)
+After=network.target
+
+[Service]
+User=claude
+ExecStart=/usr/local/bin/filebrowser -d /home/claude/filebrowser.db
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

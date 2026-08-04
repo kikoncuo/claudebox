@@ -1,0 +1,8 @@
+# Never commit anything generated at install time.
+users.json
+secret
+keyring-pass
+filebrowser-pass
+*.db
+*.log
+node_modules/

@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; }
+  body { background: #14141a; position: relative; }
+
+  /* Soft light sources, kept low-contrast so windows stay readable on top. */
+  .glow { position: absolute; border-radius: 50%; filter: blur(120px); }
+  .g1 { width: 1100px; height: 1100px; left: -220px; top: -320px;
+        background: radial-gradient(circle, rgba(201,100,66,.30), transparent 68%); }
+  .g2 { width: 1000px; height: 1000px; right: -240px; bottom: -300px;
+        background: radial-gradient(circle, rgba(74,124,138,.28), transparent 68%); }
+  .g3 { width: 780px; height: 780px; left: 45%; top: 38%;
+        background: radial-gradient(circle, rgba(120,86,140,.16), transparent 70%); }
+
+  /* Faint grid for texture. */
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 78% 68% at 50% 45%, #000 55%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 78% 68% at 50% 45%, #000 55%, transparent 100%);
+  }
+
+  /* Vignette so the taskbar edge stays dark and legible. */
+  .vig {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 90% 80% at 50% 42%, transparent 40%, rgba(0,0,0,.55) 100%);
+  }
+
+  .mark {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    text-align: center; font-family: ui-sans-serif, system-ui, "Helvetica Neue", sans-serif;
+    user-select: none;
+  }
+  .mark .star { font-size: 96px; color: rgba(201,100,66,.42); line-height: 1; }
+  .mark .name {
+    margin-top: 22px; font-size: 30px; letter-spacing: .42em; text-indent: .42em;
+    color: rgba(240,240,248,.20); font-weight: 500;
+  }
+</style>
+</head>
+<body>
+  <div class="glow g1"></div>
+  <div class="glow g2"></div>
+  <div class="glow g3"></div>
+  <div class="grid"></div>
+  <div class="vig"></div>
+  <div class="mark">
+    <div class="star">✳</div>
+    <div class="name">CLAUDEBOX</div>
+  </div>
+</body>
+</html>

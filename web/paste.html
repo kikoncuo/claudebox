@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paste image → claudebox</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 2rem 1.25rem 3rem;
+    display: flex; flex-direction: column; align-items: center; gap: 1.25rem;
+    background: #16161c; color: #e6e6ea;
+    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  h1 { margin: .5rem 0 0; font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; }
+  #drop {
+    width: min(680px, 100%); padding: 2.5rem 2rem; text-align: center;
+    border: 2px dashed #3a3a48; border-radius: 14px; background: #1c1c24;
+    transition: border-color .15s, background .15s;
+  }
+  #drop.hot { border-color: #c96442; background: #23202a; }
+  .hint { color: #9a9aa8; font-size: .9rem; }
+  kbd {
+    background: #2a2a34; border: 1px solid #3a3a48; border-bottom-width: 2px;
+    border-radius: 5px; padding: .1rem .4rem; font-size: .82rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .bar {
+    width: min(680px, 100%); display: flex; align-items: baseline;
+    justify-content: space-between; gap: 1rem;
+  }
+  .bar h2 { font-size: .82rem; font-weight: 600; color: #9a9aa8;
+    text-transform: uppercase; letter-spacing: .06em; margin: 0; }
+  #out { width: min(680px, 100%); display: flex; flex-direction: column; gap: .55rem; }
+  .row {
+    display: flex; align-items: center; gap: .75rem; padding: .6rem .75rem;
+    background: #1c1c24; border: 1px solid #2e2e3a; border-radius: 10px;
+  }
+  .row img {
+    width: 46px; height: 46px; object-fit: cover; border-radius: 6px;
+    flex: none; background: #26262f;
+  }
+  .meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+  .meta code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: .84rem; color: #8fd3c4; word-break: break-all;
+  }
+  .meta .sub { font-size: .75rem; color: #74748a; }
+  button {
+    flex: none; border: 0; cursor: pointer; font-family: inherit;
+    font-size: .84rem; font-weight: 500; border-radius: 7px; padding: .4rem .75rem;
+  }
+  .copy { background: #c96442; color: #fff; }
+  .copy:hover { background: #d9744f; }
+  .del {
+    background: transparent; color: #8a8a9c; border: 1px solid #34343f;
+    padding: .38rem .55rem; line-height: 1;
+  }
+  .del:hover { background: #3a2422; color: #e58b7b; border-color: #5c332e; }
+  .empty { color: #6a6a7c; font-size: .88rem; text-align: center; padding: 1rem; }
+  .err { color: #e58b7b; }
+</style>
+</head>
+<body>
+  <h1>Paste an image to upload it</h1>
+  <div id="drop">
+    <p style="margin:0 0 .5rem"><kbd>Cmd</kbd> + <kbd>V</kbd> anywhere on this page</p>
+    <p class="hint" style="margin:0">…or drag files here. They land in <code>/srv/claudebox/uploads</code>.</p>
+  </div>
+  <div class="bar"><h2>Uploads</h2><span class="hint" id="count"></span></div>
+  <div id="out"><div class="empty">loading…</div></div>
+
+<script>
+const drop = document.getElementById('drop');
+const out = document.getElementById('out');
+const count = document.getElementById('count');
+const base = location.pathname.replace(/\/$/, '');
+
+const fmt = (b) => b < 1024 ? b + ' B'
+  : b < 1024 * 1024 ? (b / 1024).toFixed(1) + ' KB'
+  : (b / 1024 / 1024).toFixed(1) + ' MB';
+
+function render(items) {
+  out.textContent = '';
+  count.textContent = items.length ? items.length + ' file' + (items.length > 1 ? 's' : '') : '';
+  if (!items.length) {
+    out.innerHTML = '<div class="empty">Nothing uploaded yet.</div>';
+    return;
+  }
+  for (const it of items) {
+    const row = document.createElement('div');
+    row.className = 'row';
+
+    const img = document.createElement('img');
+    img.src = base + '/file/' + encodeURIComponent(it.name);
+    img.alt = '';
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const code = document.createElement('code');
+    code.textContent = it.path;
+    const sub = document.createElement('span');
+    sub.className = 'sub';
+    sub.textContent = fmt(it.bytes);
+    meta.append(code, sub);
+
+    const copy = document.createElement('button');
+    copy.className = 'copy';
+    copy.textContent = 'Copy path';
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(it.path); } catch {}
+      copy.textContent = 'Copied';
+      setTimeout(() => (copy.textContent = 'Copy path'), 1200);
+    };
+
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.title = 'Delete ' + it.name;
+    del.textContent = '🗑';
+    del.onclick = async () => {
+      del.disabled = true;
+      const res = await fetch(base + '/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: it.name }),
+      });
+      if (res.ok) refresh();
+      else { del.disabled = false; sub.className = 'sub err'; sub.textContent = 'delete failed'; }
+    };
+
+    row.append(img, meta, copy, del);
+    out.append(row);
+  }
+}
+
+async function refresh() {
+  try {
+    const res = await fetch(base + '/list');
+    render((await res.json()).items || []);
+  } catch (e) {
+    out.innerHTML = '<div class="empty err">' + e.message + '</div>';
+  }
+}
+
+async function send(blob, name) {
+  try {
+    const res = await fetch(base + '/upload', {
+      method: 'POST',
+      headers: {
+        'Content-Type': blob.type || 'image/png',
+        'X-Filename': encodeURIComponent(name || ''),
+      },
+      body: blob,
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+  } catch (e) {
+    out.insertAdjacentHTML('afterbegin', '<div class="empty err">' + e.message + '</div>');
+  }
+  refresh();
+}
+
+addEventListener('paste', (e) => {
+  for (const item of e.clipboardData.items) {
+    if (item.type.startsWith('image/')) {
+      const f = item.getAsFile();
+      if (f) { e.preventDefault(); send(f, f.name); }
+    }
+  }
+});
+
+drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('hot'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('hot'));
+drop.addEventListener('drop', (e) => {
+  e.preventDefault();
+  drop.classList.remove('hot');
+  for (const f of e.dataTransfer.files) send(f, f.name);
+});
+
+refresh();
+</script>
+</body>
+</html>

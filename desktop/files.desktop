@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+Comment=Browse files in /srv/claudebox
+Exec=pcmanfm /srv/claudebox
+Icon=/usr/share/icons/Papirus-Dark/64x64/places/folder.svg
+Terminal=false
+Categories=System;FileTools;

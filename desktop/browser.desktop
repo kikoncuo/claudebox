@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Browser
+Comment=Open Chromium
+Exec=/usr/local/bin/browser
+Icon=/usr/share/pixmaps/claudebox-chrome.png
+Terminal=false
+Categories=Network;WebBrowser;

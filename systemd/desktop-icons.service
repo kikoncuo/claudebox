@@ -1,0 +1,15 @@
+[Unit]
+Description=pcmanfm desktop (icons + wallpaper) on :99
+After=openbox.service
+Requires=xvfb.service openbox.service
+
+[Service]
+User=claude
+Environment=DISPLAY=:99
+Environment=GTK_THEME=Adwaita:dark
+ExecStart=/usr/bin/pcmanfm --desktop --profile default
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

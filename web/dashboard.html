@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>claudebox</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column; background: #16161c; color: #e6e6ea;
+    font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  header {
+    flex: none; display: flex; align-items: center; gap: .35rem;
+    padding: 0 .6rem 0 .75rem; height: 46px; background: #1c1c24;
+    border-bottom: 1px solid #2e2e3a;
+  }
+  .brand { font-weight: 600; color: #c96442; margin-right: .6rem; white-space: nowrap; }
+  nav { display: flex; gap: .2rem; flex: 1; min-width: 0; overflow-x: auto; }
+  nav button {
+    position: relative; appearance: none; border: 0; background: transparent;
+    color: #9a9aa8; padding: .4rem .7rem; border-radius: 8px; cursor: pointer;
+    font-size: .9rem; white-space: nowrap; font-family: inherit;
+    display: flex; align-items: center; gap: .4rem;
+  }
+  nav button:hover { background: #26262f; color: #e6e6ea; }
+  nav button[aria-selected="true"] { background: #2e2e3a; color: #fff; }
+
+  .who { display: flex; align-items: center; gap: -4px; }
+  .pip {
+    width: 19px; height: 19px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 11px; border: 1.5px solid #1c1c24; margin-left: -5px;
+    background: #333; line-height: 1;
+  }
+  nav button[aria-selected="true"] .pip { border-color: #2e2e3a; }
+
+  .right { display: flex; align-items: center; gap: .4rem; flex: none; }
+  a.pop, .chip {
+    color: #9a9aa8; text-decoration: none; font-size: .82rem;
+    padding: .3rem .55rem; border: 1px solid #2e2e3a; border-radius: 8px;
+    background: transparent; cursor: pointer; font-family: inherit;
+    display: flex; align-items: center; gap: .4rem; white-space: nowrap;
+  }
+  a.pop:hover, .chip:hover { color: #e6e6ea; border-color: #444455; }
+  .chip .av { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; }
+
+  main { flex: 1; position: relative; min-height: 0; }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #16161c; display: none; }
+  iframe.active { display: block; }
+
+  /* ------------------------------------------------------------ overlays */
+  .veil {
+    position: fixed; inset: 0; background: rgba(10,10,14,.88); backdrop-filter: blur(6px);
+    display: grid; place-items: center; z-index: 50; padding: 1.5rem;
+  }
+  .card {
+    width: min(380px, 100%); background: #1c1c24; border: 1px solid #2e2e3a;
+    border-radius: 16px; padding: 1.75rem; box-shadow: 0 24px 60px rgba(0,0,0,.5);
+  }
+  .card h2 { margin: 0 0 .35rem; font-size: 1.1rem; letter-spacing: -.01em; }
+  .card p.sub { margin: 0 0 1.25rem; color: #8a8a9c; font-size: .85rem; }
+  label { display: block; font-size: .78rem; color: #9a9aa8; margin: .85rem 0 .3rem; }
+  input[type=text], input[type=password] {
+    width: 100%; padding: .55rem .7rem; border-radius: 9px; font: inherit;
+    background: #14141a; border: 1px solid #34343f; color: #e6e6ea;
+  }
+  input:focus { outline: 2px solid #c96442; outline-offset: -1px; border-color: transparent; }
+  .btn {
+    width: 100%; margin-top: 1.1rem; padding: .6rem; border: 0; border-radius: 9px;
+    background: #c96442; color: #fff; font: inherit; font-weight: 500; cursor: pointer;
+  }
+  .btn:hover { background: #d9744f; }
+  .btn.ghost { background: transparent; border: 1px solid #34343f; color: #9a9aa8; margin-top: .5rem; }
+  .btn.ghost:hover { color: #e6e6ea; border-color: #444455; }
+  .swap { margin-top: 1rem; text-align: center; font-size: .82rem; color: #8a8a9c; }
+  .swap a { color: #c96442; cursor: pointer; text-decoration: none; }
+  .msg { margin-top: .85rem; font-size: .82rem; color: #e58b7b; min-height: 1.1em; }
+
+  .icons { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .3rem; }
+  .icons button {
+    width: 34px; height: 34px; font-size: 17px; border-radius: 9px; cursor: pointer;
+    background: #14141a; border: 1px solid #34343f; line-height: 1;
+  }
+  .icons button[aria-pressed="true"] { border-color: #c96442; background: #24202a; }
+  .colors { display: flex; gap: .4rem; margin-top: .3rem; }
+  .colors button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+  .colors button[aria-pressed="true"] { border-color: #e6e6ea; }
+
+  /* Hover label for presence pips. Fixed-position so the scrolling tab
+     strip can't clip it. */
+  #tip {
+    position: fixed; z-index: 80; pointer-events: none; opacity: 0;
+    transform: translate(-50%, 6px); transition: opacity .1s;
+    background: #2e2e3a; color: #f2f2f6; border: 1px solid #3f3f4d;
+    padding: .28rem .5rem; border-radius: 7px; font-size: .78rem;
+    white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.45);
+  }
+  #tip.on { opacity: 1; }
+</style>
+</head>
+<body>
+  <header>
+    <span class="brand">claudebox</span>
+    <nav id="tabs"></nav>
+    <div class="right">
+      <a class="pop" id="pop" href="#" target="_blank" rel="noopener">Open ↗</a>
+      <button class="chip" id="mechip" hidden></button>
+    </div>
+  </header>
+  <main id="panes"></main>
+
+<script>
+const API = '/api';
+const HOST = location.protocol + '//' + location.hostname;
+// Docker mode serves the terminal on the same origin under /terminal/; the
+// tailscale-serve layout puts it on :8443. Set window.CB_TERMINAL to override.
+const TERMINAL_URL = window.CB_TERMINAL || (HOST + ':8443/');
+const APPS = [
+  { id: 'term',  label: 'Terminal',    url: TERMINAL_URL },
+  { id: 'vnc',   label: 'Desktop',     url: '/v170/vnc.html?resize=scale&autoconnect=1&reconnect=1&path=websockify' },
+  { id: 'files', label: 'Files',       url: '/files/' },
+  { id: 'paste', label: 'Paste image', url: '/paste/' },
+];
+const ICONS = ['🙂','😎','🦊','🐙','🦉','🐝','🌵','🍄','⚡','🚀','🎧','🧩','🔭','🥑','🐳','🦕'];
+const COLORS = ['#c96442','#4a7c8a','#7d6a9c','#5f8a5f','#b08a3e','#a05a7a','#3f7f79','#8a5f4a'];
+
+const tabs = document.getElementById('tabs');
+const panes = document.getElementById('panes');
+const pop = document.getElementById('pop');
+const mechip = document.getElementById('mechip');
+let me = null, current = APPS[0].id, others = [];
+
+const api = (p, opt) => fetch(API + p, { credentials: 'same-origin', ...opt });
+const el = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+
+/* ------------------------------------------------------------- shell UI */
+
+function buildShell() {
+  tabs.textContent = ''; panes.textContent = '';
+  APPS.forEach((app, i) => {
+    const btn = el('button');
+    btn.id = 'tab-' + app.id;
+    btn.setAttribute('aria-selected', app.id === current);
+    btn.append(el('span', null, app.label), el('span', 'who'));
+    btn.onclick = () => select(app.id);
+    tabs.append(btn);
+
+    const f = document.createElement('iframe');
+    f.id = 'pane-' + app.id;
+    f.dataset.url = app.url;
+    f.allow = 'clipboard-read; clipboard-write';
+    if (app.id === current) { f.src = app.url; f.className = 'active'; }
+    panes.append(f);
+  });
+  pop.href = APPS.find((a) => a.id === current).url;
+}
+
+function select(id) {
+  current = id;
+  APPS.forEach((app) => {
+    const on = app.id === id;
+    const f = document.getElementById('pane-' + app.id);
+    document.getElementById('tab-' + app.id).setAttribute('aria-selected', on);
+    f.classList.toggle('active', on);
+    if (on && !f.src) f.src = f.dataset.url;
+    if (on) pop.href = f.dataset.url;
+  });
+  location.hash = id;
+  beat();
+}
+
+const tip = el('div'); tip.id = 'tip'; document.body.append(tip);
+function showTip(anchor, text) {
+  const r = anchor.getBoundingClientRect();
+  tip.textContent = text;
+  tip.style.left = (r.left + r.width / 2) + 'px';
+  tip.style.top = r.bottom + 'px';
+  tip.classList.add('on');
+}
+const hideTip = () => tip.classList.remove('on');
+
+function renderPresence() {
+  APPS.forEach((app) => {
+    const who = document.querySelector('#tab-' + app.id + ' .who');
+    if (!who) return;
+    who.textContent = '';
+    for (const u of others.filter((o) => o.tab === app.id && o.id !== (me && me.id))) {
+      const p = el('span', 'pip', u.icon || '•');
+      p.style.background = u.color || '#444';
+      p.addEventListener('mouseenter', () => showTip(p, `${u.name} · @${u.username}`));
+      p.addEventListener('mouseleave', hideTip);
+      who.append(p);
+    }
+  });
+}
+
+function renderMe() {
+  mechip.hidden = !me;
+  if (!me) return;
+  mechip.textContent = '';
+  const av = el('span', 'av', me.icon);
+  av.style.background = me.color;
+  mechip.append(av, el('span', null, me.name));
+  mechip.onclick = openSettings;
+}
+
+/* ------------------------------------------------------------- presence */
+
+let beatTimer = null, es = null;
+
+function beat() {
+  if (!me) return;
+  api('/presence', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tab: current }),
+  }).catch(() => {});
+}
+
+function startPresence() {
+  beat();
+  clearInterval(beatTimer);
+  beatTimer = setInterval(beat, 10_000);
+  if (es) es.close();
+  es = new EventSource(API + '/presence/stream');
+  es.onmessage = (e) => {
+    try { others = (JSON.parse(e.data).users || []); renderPresence(); } catch {}
+  };
+  es.onerror = () => {};
+}
+
+/* ----------------------------------------------------------- auth modal */
+
+function authScreen(mode = 'login') {
+  const veil = el('div', 'veil');
+  const card = el('div', 'card');
+  const title = el('h2', null, mode === 'login' ? 'Sign in' : 'Create an account');
+  const sub = el('p', 'sub', 'So people on this box can tell each other apart.');
+  const uw = el('label', null, 'Username'); const u = el('input'); u.type = 'text'; u.autocomplete = 'username';
+  const pw = el('label', null, 'Password'); const p = el('input'); p.type = 'password';
+  p.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+  const go = el('button', 'btn', mode === 'login' ? 'Sign in' : 'Create account');
+  const msg = el('div', 'msg');
+  const swap = el('div', 'swap');
+  const link = el('a', null, mode === 'login' ? 'Create one' : 'Sign in');
+  swap.append(document.createTextNode(mode === 'login' ? 'No account yet? ' : 'Already have one? '), link);
+  link.onclick = () => { veil.remove(); authScreen(mode === 'login' ? 'signup' : 'login'); };
+
+  const submit = async () => {
+    msg.textContent = '';
+    go.disabled = true;
+    try {
+      const res = await api('/' + mode, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: u.value, password: p.value }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+      me = data.user;
+      veil.remove();
+      renderMe();
+      startPresence();
+    } catch (e) { msg.textContent = e.message; go.disabled = false; }
+  };
+  go.onclick = submit;
+  [u, p].forEach((i) => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); }));
+
+  card.append(title, sub, uw, u, pw, p, go, msg, swap);
+  veil.append(card);
+  document.body.append(veil);
+  setTimeout(() => u.focus(), 50);
+}
+
+/* -------------------------------------------------------- settings modal */
+
+function openSettings() {
+  const veil = el('div', 'veil');
+  const card = el('div', 'card');
+  const name = el('input'); name.type = 'text'; name.value = me.name; name.maxLength = 32;
+  let icon = me.icon, color = me.color;
+
+  const iconWrap = el('div', 'icons');
+  ICONS.forEach((ic) => {
+    const b = el('button', null, ic);
+    b.setAttribute('aria-pressed', ic === icon);
+    b.onclick = () => { icon = ic; [...iconWrap.children].forEach((c) => c.setAttribute('aria-pressed', c.textContent === ic)); };
+    iconWrap.append(b);
+  });
+
+  const colorWrap = el('div', 'colors');
+  COLORS.forEach((c) => {
+    const b = el('button');
+    b.style.background = c;
+    b.setAttribute('aria-pressed', c === color);
+    b.onclick = () => { color = c; [...colorWrap.children].forEach((x) => x.setAttribute('aria-pressed', x.style.background === b.style.background)); };
+    colorWrap.append(b);
+  });
+
+  const save = el('button', 'btn', 'Save');
+  const out = el('button', 'btn ghost', 'Sign out');
+  const close = el('button', 'btn ghost', 'Close');
+  const msg = el('div', 'msg');
+
+  save.onclick = async () => {
+    const res = await api('/settings', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name.value, icon, color }),
+    });
+    const data = await res.json();
+    if (!res.ok) { msg.textContent = data.error || 'Could not save.'; return; }
+    me = data.user; renderMe(); beat(); veil.remove();
+  };
+  out.onclick = async () => {
+    await api('/logout', { method: 'POST' });
+    me = null; others = []; renderPresence(); renderMe();
+    clearInterval(beatTimer); if (es) es.close();
+    veil.remove(); authScreen('login');
+  };
+  close.onclick = () => veil.remove();
+
+  card.append(
+    el('h2', null, 'Your profile'),
+    el('p', 'sub', 'Signed in as @' + me.username),
+    el('label', null, 'Display name'), name,
+    el('label', null, 'Icon'), iconWrap,
+    el('label', null, 'Colour'), colorWrap,
+    save, close, out, msg,
+  );
+  veil.append(card);
+  document.body.append(veil);
+  veil.onclick = (e) => { if (e.target === veil) veil.remove(); };
+}
+
+/* ----------------------------------------------------------------- init */
+
+(async function init() {
+  if (location.hash) {
+    const h = location.hash.slice(1);
+    if (APPS.some((a) => a.id === h)) current = h;
+  }
+  buildShell();
+  try {
+    const res = await api('/me');
+    if (res.ok) { me = (await res.json()).user; renderMe(); startPresence(); }
+    else authScreen('login');
+  } catch { authScreen('login'); }
+  addEventListener('beforeunload', () => { if (es) es.close(); });
+})();
+</script>
+</body>
+</html>

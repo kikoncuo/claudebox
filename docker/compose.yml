@@ -1,0 +1,22 @@
+services:
+  claudebox:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: claudebox:latest
+    container_name: claudebox
+    ports:
+      # Bind to loopback and front it with Tailscale, or change to your LAN IP.
+      - "127.0.0.1:8080:80"
+    volumes:
+      - claudebox-work:/srv/claudebox
+      - claudebox-auth:/home/claude/.claude
+    # Chromium and Electron both need more than Docker's default 64MB.
+    shm_size: "2gb"
+    environment:
+      - CB_SCREEN=1920x1080x24
+    restart: unless-stopped
+
+volumes:
+  claudebox-work:
+  claudebox-auth:

@@ -1,0 +1,24 @@
+[Unit]
+Description=Persistent Chromium on :99 with CDP for Claude to attach to
+After=openbox.service
+Requires=xvfb.service openbox.service
+
+[Service]
+User=claude
+Environment=DISPLAY=:99
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+# Grey root window so an empty desktop is visibly alive rather than black.
+ExecStartPre=/usr/bin/xsetroot -solid "#2d2d3a"
+ExecStart=/home/claude/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome \
+  --remote-debugging-port=9222 \
+  --remote-debugging-address=127.0.0.1 \
+  --user-data-dir=/home/claude/.chromium-profile \
+  --window-position=0,0 --window-size=1920,1080 \
+  --no-first-run --no-default-browser-check --disable-gpu \
+  about:blank
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

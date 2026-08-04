@@ -1,0 +1,14 @@
+[Unit]
+Description=Openbox WM on :99
+After=xvfb.service
+Requires=xvfb.service
+
+[Service]
+User=claude
+Environment=DISPLAY=:99
+ExecStart=/usr/bin/openbox
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

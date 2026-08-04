@@ -1,0 +1,28 @@
+#!/bin/bash
+# Open (or re-open) the Chromium window on :99.
+# Closing the last window leaves the process alive but windowless, so first try
+# asking the running instance for a new window; only restart if that fails.
+export DISPLAY=:99
+PROFILE=/home/claude/.chromium-profile
+CHROME=$(readlink -f /usr/local/bin/chromium)
+
+has_window() { wmctrl -l 2>/dev/null | grep -qi "chrome"; }
+
+if pgrep -u claude -f "remote-debugging-port=9222" >/dev/null 2>&1; then
+  "$CHROME" --user-data-dir="$PROFILE" --new-window "${1:-about:blank}" >/dev/null 2>&1 &
+  for _ in $(seq 1 20); do sleep 0.5; has_window && break; done
+fi
+
+if ! has_window; then
+  echo "No window appeared - restarting the browser service..."
+  sudo systemctl restart chromium
+  for _ in $(seq 1 30); do sleep 0.5; has_window && break; done
+fi
+
+if has_window; then
+  wmctrl -a "$(wmctrl -l | grep -i chrome | head -1 | cut -d' ' -f5-)" 2>/dev/null
+  echo "Browser is open on the Desktop tab."
+else
+  echo "Browser failed to open. Check: systemctl status chromium" >&2
+  exit 1
+fi

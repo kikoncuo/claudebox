@@ -1,0 +1,26 @@
+#!/bin/bash
+# Open (or re-open) the Claude Desktop window on :99.
+# Electron keeps running with no window after you close it, so ask the existing
+# instance to show itself; restart the service only if that doesn't work.
+export DISPLAY=:99
+
+has_window() { wmctrl -l 2>/dev/null | grep -qE "Claude"; }
+
+if pgrep -u claude -f "/usr/bin/claude-desktop" >/dev/null 2>&1; then
+  /usr/bin/claude-desktop >/dev/null 2>&1 &
+  for _ in $(seq 1 20); do sleep 0.5; has_window && break; done
+fi
+
+if ! has_window; then
+  echo "No window appeared - restarting Claude Desktop..."
+  sudo systemctl restart claude-desktop
+  for _ in $(seq 1 40); do sleep 0.5; has_window && break; done
+fi
+
+if has_window; then
+  wmctrl -a Claude 2>/dev/null
+  echo "Claude Desktop is open on the Desktop tab."
+else
+  echo "Claude Desktop failed to open. Check: systemctl status claude-desktop" >&2
+  exit 1
+fi

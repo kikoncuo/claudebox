@@ -1,0 +1,14 @@
+[Unit]
+Description=x11vnc for :99 (loopback only)
+After=xvfb.service
+Requires=xvfb.service
+
+[Service]
+User=claude
+# -localhost: never bind a public/tailnet interface; noVNC proxies locally.
+ExecStart=/usr/bin/x11vnc -display :99 -localhost -forever -shared -nopw -rfbport 5900 -quiet
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

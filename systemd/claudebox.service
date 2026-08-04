@@ -1,0 +1,18 @@
+[Unit]
+Description=claudebox - Claude Code in the browser over ttyd
+# Bound to the Tailscale interface only; must not start before it exists.
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=claude
+Environment=TERM=xterm-256color
+# Listens on loopback only; tailscale serve fronts it with TLS on :8443.
+ExecStart=/usr/local/bin/claudebox-serve.sh
+KillMode=process
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

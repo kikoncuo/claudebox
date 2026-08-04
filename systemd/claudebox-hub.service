@@ -1,0 +1,12 @@
+[Unit]
+Description=claudebox hub - accounts, presence and uploads
+After=network.target
+
+[Service]
+User=claude
+ExecStart=/usr/bin/node /opt/claudebox/hub.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
