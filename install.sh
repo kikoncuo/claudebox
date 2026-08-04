@@ -43,10 +43,24 @@ mkdir -p "$WORK_DIR/uploads"
 chown -R "${USER_NAME}:${USER_NAME}" "$WORK_DIR"
 
 say "Installing Node.js"
-if ! command -v node >/dev/null || [ "$(node -v | cut -c2-3)" -lt 20 ] 2>/dev/null; then
+if ! command -v npm >/dev/null 2>&1; then
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null
   apt-get install -y -qq nodejs
 fi
+# The NodeSource script can fail to register its repo yet still exit 0, leaving
+# distro Node with no npm. Verify, and fall back to the official tarball.
+if ! command -v npm >/dev/null 2>&1; then
+  warn "apt Node install did not provide npm; falling back to nodejs.org tarball"
+  case "$ARCH" in arm64) NA=arm64 ;; amd64) NA=x64 ;; *) die "Unsupported arch: $ARCH" ;; esac
+  NF="$(curl -fsSL https://nodejs.org/dist/latest-v22.x/ \
+        | grep -o "node-v22\.[0-9.]*-linux-${NA}\.tar\.xz" | head -1)"
+  [ -n "$NF" ] || die "Could not resolve a Node 22 tarball."
+  curl -fsSL "https://nodejs.org/dist/latest-v22.x/${NF}" -o /tmp/node.tar.xz
+  tar xJf /tmp/node.tar.xz -C /usr/local --strip-components=1
+  rm -f /tmp/node.tar.xz
+fi
+command -v node >/dev/null && command -v npm >/dev/null || die "Node/npm unavailable after install."
+
 
 say "Installing ttyd"
 case "$ARCH" in

@@ -17,12 +17,23 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       xvfb x11vnc websockify openbox tint2 pcmanfm feh scrot wmctrl xdotool \
       x11-xserver-utils fonts-liberation papirus-icon-theme \
       gnome-keyring libsecret-1-0 libsecret-tools dbus-x11 \
-      supervisor nginx \
+      supervisor nginx xz-utils \
     && rm -rf /var/lib/apt/lists/*
 
-# Node
-RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
-    && apt-get install -y nodejs && rm -rf /var/lib/apt/lists/*
+# Node, from the official tarball rather than an apt repo. The NodeSource
+# script can fail to register its repo yet still exit 0, which silently leaves
+# you with distro Node and no npm.
+RUN set -eux; \
+    case "$(dpkg --print-architecture)" in \
+      arm64) NA=arm64 ;; amd64) NA=x64 ;; *) echo unsupported >&2; exit 1 ;; \
+    esac; \
+    F="$(curl -fsSL https://nodejs.org/dist/latest-v22.x/ \
+         | grep -o "node-v22\.[0-9.]*-linux-${NA}\.tar\.xz" | head -1)"; \
+    test -n "$F"; \
+    curl -fsSL "https://nodejs.org/dist/latest-v22.x/${F}" -o /tmp/node.tar.xz; \
+    tar xJf /tmp/node.tar.xz -C /usr/local --strip-components=1; \
+    rm -f /tmp/node.tar.xz; \
+    node --version; npm --version
 
 # ttyd
 RUN set -eux; \
@@ -68,7 +79,10 @@ RUN useradd -m -s /bin/bash claude \
     && chown -R claude:claude /srv/claudebox /opt/claudebox
 
 # Playwright Chromium + Claude Code, both as the claude user.
-RUN npm install -g playwright@latest \
+# apt-get update first: playwright install-deps shells out to apt, and earlier
+# layers cleared the package lists.
+RUN apt-get update \
+    && npm install -g playwright@latest \
     && playwright install-deps chromium \
     && rm -rf /var/lib/apt/lists/*
 USER claude
