@@ -23,7 +23,7 @@ Plus accounts with display names and icons, and live presence showing who is on 
 
 - A **dedicated** Ubuntu 22.04+ or Debian 12+ host (x86_64 or arm64). This installs system packages, adds a user with passwordless sudo, and takes over the desktop session — don't run it on a machine doing other work.
 - A [Tailscale](https://tailscale.com) account. Nothing here listens on a public interface.
-- ~3 GB of disk for Chromium, Claude Desktop and the X stack.
+- **~6 GB of disk** and 2 GB of RAM. Playwright's Chromium is ~660 MB and Claude Desktop ~520 MB before the X stack and Node.
 
 ## Install
 
@@ -51,7 +51,24 @@ tailscale serve --bg --https=10000 --set-path=/paste http://127.0.0.1:8090
 
 Open `https://<your-host>.ts.net:10000/` and create an account.
 
+**Sign in to Claude Code once.** In the Terminal tab, run `claude` and complete the OAuth prompt. The login is stored on the server under `/home/claude/.claude`, which is why the browser device never authenticates. Claude Desktop, on the Desktop tab, has its own separate sign-in.
+
+## Ports
+
+Everything binds loopback. Tailscale is what makes any of it reachable.
+
+| Port | Service |
+|---|---|
+| 7681 | ttyd (terminal) |
+| 6080 | websockify / noVNC + the dashboard |
+| 5900 | x11vnc (behind websockify) |
+| 8080 | File Browser |
+| 8090 | hub — accounts, presence, uploads |
+| 9222 | Chromium CDP, for driving the browser from Claude |
+
 ## Docker
+
+> **Status: unverified.** The image is still being fixed and has not yet built and booted end to end. The host installer above is the tested path — it is assembled from a running deployment. Use Docker only if you're willing to debug it.
 
 Everything in one container, on one port, with nginx doing the path routing that `tailscale serve` does in the host install.
 
@@ -109,10 +126,35 @@ docker/             Dockerfile, compose, nginx, supervisord
 
 ## Known limits
 
+- **Claude Desktop's Code panel needs hardware virtualisation.** It runs the agent's file and diff views inside a micro-VM via `cowork-linux-helper`. Without `/dev/kvm` the app logs `yukonSilver not supported` and `rootfs.img missing`, and the panel shows "Couldn't read this file" *even though edits are landing correctly on disk*. Most cloud VMs — Hetzner Cloud included — don't expose nested virtualisation, so this needs bare metal. **Claude Code in the Terminal tab is unaffected** and reads and writes the filesystem directly.
 - **No image clipboard over VNC.** The RFB protocol's clipboard is text-only and predates binary data. Text syncs both ways; images go through the Paste tab.
 - **Clipboard needs focus and permission.** Browsers only allow clipboard reads from a focused document, and Chrome prompts once per origin.
 - **Claude Desktop on Linux is beta** — no Computer Use and no voice dictation yet.
 - **noVNC caching.** Assets are served under a version-stamped path (`/v170/`) so a browser can't pair new HTML with stale JavaScript. The dashboard HTML itself can still cache; hard-reload after an upgrade.
+
+## Updating
+
+```bash
+cd claudebox && git pull
+sudo ./install.sh          # idempotent: skips existing users, secrets and accounts
+```
+
+Claude Code and Claude Desktop update themselves — Desktop through `apt upgrade`, since it comes from Anthropic's repo.
+
+## Uninstalling
+
+```bash
+sudo systemctl disable --now claudebox claudebox-hub filebrowser chromium \
+  claude-desktop desktop-icons tint2 x11vnc novnc openbox xvfb keyring
+sudo rm -f /etc/systemd/system/{claudebox,claudebox-hub,filebrowser,chromium,claude-desktop,desktop-icons,tint2,x11vnc,novnc,openbox,xvfb,keyring}.service
+sudo systemctl daemon-reload
+sudo tailscale serve reset
+sudo rm -rf /opt/claudebox /opt/novnc /opt/novnc-web /etc/claudebox.env
+sudo rm -f /etc/sudoers.d/claude
+sudo userdel -r claude          # deletes the Claude sign-in and File Browser database
+```
+
+`/srv/claudebox` — your work and uploads — is left alone. Remove it yourself if you mean to.
 
 ## Licence
 
