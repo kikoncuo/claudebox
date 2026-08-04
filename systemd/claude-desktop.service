@@ -9,7 +9,7 @@ Environment=DISPLAY=:99
 Environment=XDG_RUNTIME_DIR=/run/user/1000
 Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
 # Xvfb has no GPU; software rendering avoids a startup crash.
-ExecStart=/usr/bin/claude-desktop --disable-gpu
+ExecStart=/usr/bin/claude-desktop --disable-gpu --password-store=gnome-libsecret
 Restart=on-failure
 RestartSec=8
 
